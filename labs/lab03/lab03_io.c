@@ -67,8 +67,7 @@ typedef struct {
 //      The caller allocates out (at least 9 bytes). Hint: sprintf and %02d.
 void sprint_time(char *out, const struct tm *t) {
     // TODO
-    (void)t;
-    out[0] = '\0';
+    sprintf(out, "%02d:%02d:%02d", t->tm_hour, t->tm_min, t->tm_sec);
 }
 
 // 3.11 Write the date stored in *t into out as "Www, dd/mm/yyyy" (for example "Wed, 18/11/2026").
@@ -76,9 +75,9 @@ void sprint_time(char *out, const struct tm *t) {
 //      Careful: tm_mon counts from 0 (January = 0), tm_year counts years since 1900,
 //      tm_wday is 0 for Sunday, 1 for Monday, ..., 6 for Saturday.
 void sprint_date(char *out, const struct tm *t) {
-    // TODO: const char *days[] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
-    (void)t;
-    out[0] = '\0';
+    // TODO: 
+    const char *days[] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
+    sprintf(out, "%s, %02d/%02d/%d", days[t->tm_wday], t->tm_mday, t->tm_mon + 1, t->tm_year + 1900);    
 }
 
 // ===========================================================================
@@ -91,8 +90,14 @@ void sprint_date(char *out, const struct tm *t) {
 //      Hint: sscanf returns the number of values it managed to read.
 int parse_time(const char *s, int *h, int *m, int *sec) {
     // TODO
-    (void)s; (void)h; (void)m; (void)sec;
-    return 0;
+    if (sscanf(s, "%02d:%02d:%02d", h, m, sec) != 3){
+        return 0;
+    }
+    if (0 <= *h && *h <= 23 && 0 <= *m && *m <= 59 && 0 <= *sec && *sec <= 59){
+        return 1;
+    }else{
+        return 0;
+    }
 }
 
 // ===========================================================================
@@ -113,11 +118,67 @@ int parse_time(const char *s, int *h, int *m, int *sec) {
 //      Read line by line: fgets into a char buffer, then sscanf(line, "%d %d %d", ...).
 //      Do not forget fclose.
 Point *read_ink(const char *filename, char *label, int label_size, int *count) {
-    // TODO
-    (void)filename; (void)label_size;
-    label[0] = '\0';
     *count = 0;
-    return NULL;
+    char s[100000];
+    FILE *fd = fopen(filename, "r");
+    if (fd == NULL){
+        printf("fail to open %s", filename);
+        return NULL;
+    }
+
+    if (fgets(s, sizeof(s), fd) == NULL) {
+        fclose(fd);
+        return NULL;
+    }
+    if (strchr(s, '\n') == NULL) {
+        int c;
+        while ((c = fgetc(fd)) != '\n' && c != EOF);
+    }
+    
+    if (label != NULL && label_size > 0) {
+        label[0] = '\0';
+        char *start = strchr(s, '[');
+        char *end = start ? strchr(start + 1, ']') : NULL;
+
+        if (start && end) {
+            size_t len = end - (start + 1);
+            if (len >= (size_t)label_size) {
+                len = label_size - 1;
+            }
+            memcpy(label, start + 1, len);
+            label[len] = '\0';
+        }
+    }
+
+    printf("%s\n", label);
+
+    int capacity = 1;
+    Point* ptr = malloc(capacity * sizeof(*ptr));
+    if (ptr == NULL){
+        printf("Out of memory\n");
+    }
+    while (fgets(s, sizeof(s), fd) != NULL){
+        int attr, x, y;
+        if (*count == capacity){
+            capacity *= 2;
+            Point * tmp = realloc(ptr, capacity * sizeof(*tmp));
+            if (tmp == NULL){
+                free(ptr);
+                printf("Out of memory (can't allocate more memory)");
+                return NULL;
+            }
+            ptr = tmp;
+        }
+        if (sscanf(s, "%d %d %d\n", &attr, &x, &y) == 3){
+            ptr[*count].attr = attr;
+            ptr[*count].x = x;
+            ptr[*count].y = y;
+            (*count)++;
+        }
+    }
+
+    fclose(fd);
+    return ptr;
 }
 
 // 3.14 Draw the points on a rows x cols "canvas" of characters.
