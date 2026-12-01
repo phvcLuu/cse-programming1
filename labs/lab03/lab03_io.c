@@ -191,23 +191,73 @@ Point *read_ink(const char *filename, char *label, int label_size, int *count) {
 //        then set canvas[row][col] = '*'.
 //      Return the canvas, or NULL if n == 0.
 char **render_ink(const Point *pts, int n, int rows, int cols) {
-    // TODO
-    (void)pts; (void)n; (void)rows; (void)cols;
-    return NULL;
+    if (n <= 0 || pts == NULL || rows <= 0 || cols <= 0) {
+        return NULL;
+    }
+
+    char **canvas = malloc(rows * sizeof(*canvas));
+    if (canvas == NULL){
+        printf("Out of memory!!\n");
+        return NULL;
+    }
+    for (int i = 0; i < rows; ++i){
+        canvas[i] = malloc((cols + 1) * sizeof(*canvas[i]));
+        if (canvas[i] == NULL){
+            printf("Out of memory!!!\n");
+            for (int k = 0; k < i; ++k) {
+                free(canvas[k]);
+            }
+            free(canvas);
+            return NULL;
+        }
+        memset(canvas[i], ' ', cols);
+        canvas[i][cols] = '\0';
+    }
+
+    int x_max = pts[0].x, x_min = pts[0].x, y_max = pts[0].y, y_min = pts[0].y;
+    for (int i = 1; i < n; ++i){
+        x_min = (pts[i].x < x_min) ? pts[i].x : x_min;
+        x_max = (pts[i].x > x_max) ? pts[i].x : x_max;
+        y_min = (pts[i].y < y_min) ? pts[i].y : y_min;
+        y_max = (pts[i].y > y_max) ? pts[i].y : y_max;
+    }
+    
+    for (int i = 0; i < n ; ++i ){
+        // Scalling
+        int col = (x_max - x_min == 0) ? 0 :
+            (pts[i].x - x_min) * (cols - 1) / (x_max - x_min);
+        int row = (y_max - y_min == 0) ? 0 :
+            (pts[i].y - y_min) * (rows - 1) / (y_max - y_min);
+
+        canvas[row][col] = '*';
+    }
+    return canvas;
 }
 
 // 3.14 Free the canvas: each row first, then the array of row pointers.
 void free_canvas(char **canvas, int rows) {
-    // TODO
-    (void)canvas; (void)rows;
+    for(int i = 0; i < rows; ++i){
+        free(canvas[i]);
+    }
+    free(canvas);
 }
 
 // 3.15 Write the canvas to a text file, one row per line (fopen with "w", then fprintf or fputs).
 //      Return 0 on success, -1 if the file cannot be opened.
 int save_canvas(const char *filename, char **canvas, int rows) {
-    // TODO
-    (void)filename; (void)canvas; (void)rows;
-    return -1;
+    if (filename == NULL || canvas == NULL) {
+        return -1;
+    }
+    
+    FILE *fd = fopen(filename, "w");
+    if (fd == NULL) return -1;
+    
+    for(int i = 0; i < rows; ++i){
+        fprintf(fd, "%s\n", canvas[i]);
+    }
+    
+    fclose(fd);
+    return 0;
 }
 
 // Print the canvas to the screen inside a frame (no need to modify)
