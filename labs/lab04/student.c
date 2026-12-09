@@ -136,41 +136,46 @@ int compare_by_id(const void *a, const void *b) {
 }
 
 int compare_by_name(const void *a, const void *b) {
-    // TODO: use strcmp
-    (void)a; (void)b;
-    return 0;
+    const Student *x = a, *y = b;
+    return strcmp(x->name, y->name);
 }
 
 // GPA in descending order (higher GPA first). Careful: gpa is a float, do not return x->gpa - y->gpa!
 int compare_by_gpa_desc(const void *a, const void *b) {
-    // TODO
-    (void)a; (void)b;
+    const Student *x = a, *y = b;
+
+    if (x->gpa > y->gpa) return -1;
+    if (x->gpa < y->gpa) return 1;
     return 0;
 }
 
 // Copy at most max elements of the list into the array out, return the number copied
 int list_to_array(const Node *head, Student out[], int max) {
-    // TODO
-    (void)head; (void)out; (void)max;
-    return 0;
+    int copied = 0;
+    for (int i = 0; head != NULL && i < max; i++, head = head->next){
+        out[i] = head->data;
+        copied++;
+    }
+    return copied;
 }
 
 // Sort the array using the comparison function cmp
 void sort_students(Student arr[], int n, StudentCompare cmp) {
-    // TODO: call qsort
-    (void)arr; (void)n; (void)cmp;
+    qsort(arr, n, sizeof(arr[0]), cmp);
 }
 
 // Excellent student: gpa >= 3.6
 int is_excellent(const Student *s) {
-    // TODO
-    (void)s;
-    return 0;
+    return (s->gpa >= 3.6) ? 1 : 0;
 }
 
 // Count the students that satisfy pred
 int count_if(const Node *head, StudentPredicate pred) {
     // TODO: call pred(&p->data) for each node
-    (void)head; (void)pred;
-    return -1;
+    int count = 0;
+    for(; head != NULL; head = head->next){
+        pred(&head->data) ? count++ : count;
+    }
+    
+    return count;
 }
